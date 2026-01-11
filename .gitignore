@@ -1,0 +1,37 @@
+# --- Unity 產生的快取/中間檔：可再生，不要進版控 ---
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+[Bb]uild*/
+*.app/
+
+# --- 使用者本機/IDE 設定：每台機器不同，不要進版控 ---
+[Uu]serSettings/
+.vscode/
+.idea/
+.vs/
+
+# --- 作業系統雜檔 ---
+.DS_Store
+Thumbs.db
+
+# --- Unity/IDE 自動生成的工程檔：可再生，通常不提交 ---
+*.csproj
+*.sln
+*.unityproj
+
+# --- 常見暫存/資料庫/除錯符號檔（多為 IDE 生成）---
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
