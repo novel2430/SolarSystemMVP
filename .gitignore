@@ -1,18 +1,23 @@
 # --- Unity 產生的快取/中間檔：可再生，不要進版控 ---
-[Ll]ibrary/
-[Tt]emp/
-[Oo]bj/
-[Ll]ogs/
-[Mm]emoryCaptures/
-[Rr]ecordings/
-[Bb]uild*/
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/[Bb]uild/
+/[Bb]uilds/
+*.app
 *.app/
 
 # --- 使用者本機/IDE 設定：每台機器不同，不要進版控 ---
-[Uu]serSettings/
+/[Uu]ser[Ss]ettings/
 .vscode/
 .idea/
 .vs/
+.gradle/
+.consulo/
+ExportedObj/
 
 # --- 作業系統雜檔 ---
 .DS_Store
@@ -22,8 +27,10 @@ Thumbs.db
 *.csproj
 *.sln
 *.unityproj
+*.suo
 
 # --- 常見暫存/資料庫/除錯符號檔（多為 IDE 生成）---
+*.log
 *.tmp
 *.user
 *.userprefs
@@ -34,4 +41,12 @@ Thumbs.db
 *.mdb
 *.opendb
 *.VC.db
+sysinfo.txt
+mono_crash.*
 
+# --- Addressables（如果你用 Addressables，這些通常是巨大的 build 產物）---
+/ServerData
+/[Aa]ssets/StreamingAssets/aa*
+/[Aa]ssets/AddressableAssetsData/link.xml*
+/[Aa]ssets/Addressables_Temp*
+/[Aa]ssets/AddressableAssetsData/*/*.bin*
