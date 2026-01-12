@@ -105,6 +105,7 @@ public class TraceManager : MonoBehaviour
 
     // 當前是否需要重建 mesh 的旗標
     private bool meshDirty = false;
+    private bool isPaused = false;
 
     #endregion
 
@@ -147,17 +148,20 @@ public class TraceManager : MonoBehaviour
         }
 
         // 3) 取樣 segment（按照 sampleInterval）
-        timeSinceLastSample += Time.deltaTime;
-        if (timeSinceLastSample >= sampleInterval)
+        if (!isPaused)
         {
-            timeSinceLastSample = 0f;
+            timeSinceLastSample += Time.deltaTime;
+            if (timeSinceLastSample >= sampleInterval)
+            {
+                timeSinceLastSample = 0f;
 
-            // ★ 修改：將世界座標轉成 TraceManager 的 local space 存進 segments
-            Vector3 p1Local = transform.InverseTransformPoint(p1World);
-            Vector3 p2Local = transform.InverseTransformPoint(p2World);
-            AddSegment(p1Local, p2Local);
+                // ★ 修改：將世界座標轉成 TraceManager 的 local space 存進 segments
+                Vector3 p1Local = transform.InverseTransformPoint(p1World);
+                Vector3 p2Local = transform.InverseTransformPoint(p2World);
+                AddSegment(p1Local, p2Local);
 
-            meshDirty = true;
+                meshDirty = true;
+            }
         }
 
         // 4) 若設定為「每幀重建」，直接重建並 return
@@ -276,6 +280,16 @@ public class TraceManager : MonoBehaviour
     public void SetBaseColor(Color newColor)
     {
         baseColor = newColor;
+    }
+
+    public void SetPaused(bool paused)
+    {
+        isPaused = paused;
+    }
+
+    public bool IsPaused()
+    {
+        return isPaused;
     }
 
     #endregion

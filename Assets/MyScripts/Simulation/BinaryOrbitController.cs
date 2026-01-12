@@ -250,5 +250,53 @@ public class BinaryOrbitController : MonoBehaviour
         return visualScale;
     }
 
+    public void EvaluateWorldPositionsAtJulianDate(double jd, out Vector3 p1World, out Vector3 p2World)
+    {
+        LoadOrbitElements();
+
+        Vector3 p1Sun = KeplerOrbitSolver.CalculatePosition(elements1, jd);
+        Vector3 p2Sun = KeplerOrbitSolver.CalculatePosition(elements2, jd);
+
+        Vector3 p1Local;
+        Vector3 p2Local;
+
+        switch (viewMode)
+        {
+            case OrbitViewMode.Heliocentric:
+                p1Local = p1Sun * visualScale;
+                p2Local = p2Sun * visualScale;
+                break;
+            case OrbitViewMode.Planet1Centered:
+                p1Local = Vector3.zero;
+                p2Local = (p2Sun - p1Sun) * visualScale;
+                break;
+            case OrbitViewMode.Planet2Centered:
+                p2Local = Vector3.zero;
+                p1Local = (p1Sun - p2Sun) * visualScale;
+                break;
+            default:
+                p1Local = p1Sun * visualScale;
+                p2Local = p2Sun * visualScale;
+                break;
+        }
+
+        Vector3 originPos;
+        Quaternion originRot;
+
+        if (worldOrigin != null)
+        {
+            originPos = worldOrigin.position;
+            originRot = worldOrigin.rotation;
+        }
+        else
+        {
+            originPos = Vector3.zero;
+            originRot = Quaternion.identity;
+        }
+
+        p1World = originPos + originRot * p1Local;
+        p2World = originPos + originRot * p2Local;
+    }
+
     #endregion
 }

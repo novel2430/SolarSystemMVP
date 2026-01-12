@@ -467,7 +467,12 @@ public class BinarySystemManager : MonoBehaviour
     {
         if (!HasCurrent) return;
         var inst = systems[currentIndex];
-        inst.localTime?.SetPaused(true);
+        if (inst.localTime != null)
+        {
+            inst.localTime.SetUseGlobalTime(false);
+            inst.localTime.SetPaused(true);
+        }
+        inst.trace?.SetPaused(true);
     }
 
     public void ResumeCurrent()
@@ -475,13 +480,113 @@ public class BinarySystemManager : MonoBehaviour
         if (!HasCurrent) return;
         var inst = systems[currentIndex];
         inst.localTime?.SetPaused(false);
+        inst.trace?.SetPaused(false);
     }
 
     public void TogglePauseCurrent()
     {
         if (!HasCurrent) return;
         var inst = systems[currentIndex];
-        inst.localTime?.TogglePause();
+        if (inst.localTime == null) return;
+        bool nextPaused = !inst.localTime.IsPaused;
+        if (nextPaused)
+        {
+            inst.localTime.SetUseGlobalTime(false);
+        }
+        inst.localTime.SetPaused(nextPaused);
+        inst.trace?.SetPaused(nextPaused);
+    }
+
+    public void SetCurrentJulianDate(double julianDate, bool pauseAfter = true)
+    {
+        if (!HasCurrent) return;
+        var inst = systems[currentIndex];
+        if (inst.localTime == null) return;
+
+        inst.localTime.SetUseGlobalTime(false);
+        inst.localTime.SetAbsoluteJulianDate(julianDate);
+        inst.localTime.SetPaused(pauseAfter);
+        inst.trace?.SetPaused(pauseAfter);
+    }
+
+    public void SetCurrentElapsedDaysSinceEpoch(double daysSinceEpoch, bool pauseAfter = true)
+    {
+        SetCurrentJulianDate(OrbitElementLibrary.J2000 + daysSinceEpoch, pauseAfter);
+    }
+
+    public void BakeTraceToJulianDate(double targetJulianDate, bool pauseAfter = true, bool clearExistingTrace = false)
+    {
+        if (!HasCurrent) return;
+        var inst = systems[currentIndex];
+        if (inst.localTime == null || inst.orbit == null || inst.trace == null) return;
+
+        if (clearExistingTrace)
+        {
+            inst.trace.ClearTrace();
+        }
+
+        inst.localTime.SetUseGlobalTime(false);
+
+        double startJulianDate = inst.localTime.CurrentJulianDate;
+        float sampleInterval = inst.trace.GetTimeInterval();
+        float daysPerSecond = inst.localTime.DaysPerSecond;
+
+        if (sampleInterval <= 0f || daysPerSecond <= 0f)
+        {
+            Debug.LogWarning("[BinarySystemManager] 無法補畫軌跡：sampleInterval 或 daysPerSecond <= 0。");
+            inst.localTime.SetAbsoluteJulianDate(targetJulianDate);
+            inst.localTime.SetPaused(pauseAfter);
+            inst.trace.SetPaused(pauseAfter);
+            return;
+        }
+
+        double stepDays = sampleInterval * daysPerSecond;
+        double totalDays = targetJulianDate - startJulianDate;
+        double stepSign = (totalDays >= 0.0) ? 1.0 : -1.0;
+        int steps = Mathf.FloorToInt((float)(Mathf.Abs((float)totalDays) / (float)stepDays));
+
+        double jd = startJulianDate;
+        for (int i = 0; i < steps; i++)
+        {
+            jd += stepSign * stepDays;
+            inst.orbit.EvaluateWorldPositionsAtJulianDate(jd, out var p1World, out var p2World);
+            Vector3 p1Local = inst.trace.transform.InverseTransformPoint(p1World);
+            Vector3 p2Local = inst.trace.transform.InverseTransformPoint(p2World);
+            inst.trace.AddSegment(p1Local, p2Local);
+        }
+
+        inst.orbit.EvaluateWorldPositionsAtJulianDate(targetJulianDate, out var p1FinalWorld, out var p2FinalWorld);
+        Vector3 p1FinalLocal = inst.trace.transform.InverseTransformPoint(p1FinalWorld);
+        Vector3 p2FinalLocal = inst.trace.transform.InverseTransformPoint(p2FinalWorld);
+        inst.trace.AddSegment(p1FinalLocal, p2FinalLocal);
+
+        inst.localTime.SetAbsoluteJulianDate(targetJulianDate);
+        inst.localTime.SetPaused(pauseAfter);
+        inst.trace.SetPaused(pauseAfter);
+    }
+
+    public void BakeTraceToElapsedDaysSinceEpoch(double daysSinceEpoch, bool pauseAfter = true, bool clearExistingTrace = false)
+    {
+        BakeTraceToJulianDate(OrbitElementLibrary.J2000 + daysSinceEpoch, pauseAfter, clearExistingTrace);
+    }
+
+    public void BakeTraceByDeltaDays(double deltaDays, bool pauseAfter = true, bool clearExistingTrace = false)
+    {
+        if (!HasCurrent) return;
+        var inst = systems[currentIndex];
+        if (inst.localTime == null) return;
+        double targetJulianDate = inst.localTime.CurrentJulianDate + deltaDays;
+        BakeTraceToJulianDate(targetJulianDate, pauseAfter, clearExistingTrace);
+    }
+
+    public void BakeTraceToDateString(string dateText, bool pauseAfter = true, bool clearExistingTrace = false)
+    {
+        if (!DateToJulianDate.TryParseDateToJulianDate(dateText, out var jd))
+        {
+            Debug.LogWarning("[BinarySystemManager] 日期格式不正確，請使用 yyyy.MM.dd / yyyy-MM-dd / yyyy/MM/dd。");
+            return;
+        }
+        BakeTraceToJulianDate(jd, pauseAfter, clearExistingTrace);
     }
 
     public void OffsetCurrentTimeByDays(double days)

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using System.Globalization;
 
 public class UIController : MonoBehaviour
 {
@@ -23,6 +24,12 @@ public class UIController : MonoBehaviour
     public Slider rotationZSlider;
 
     public BinarySystemManager manager;
+
+    public TMP_InputField elapsedDaysInput;
+    public TMP_InputField julianDateInput;
+    public TMP_InputField dateInput;
+    public bool pauseAfterSetTime = true;
+    public bool clearTraceBeforeBake = false;
 
     public GameObject controllerCanvas;
 
@@ -254,5 +261,73 @@ public class UIController : MonoBehaviour
         {
             manager.SetCurrentViewMode(OrbitViewMode.Planet2Centered);
         }
+    }
+
+    public void SetCurrentTimeByElapsedDays()
+    {
+        if (manager == null || elapsedDaysInput == null) return;
+        if (TryParseDouble(elapsedDaysInput.text, out var days))
+        {
+            manager.OffsetCurrentTimeByDays(days);
+            manager.PauseCurrent();
+        }
+    }
+
+    public void BakeTraceToElapsedDays()
+    {
+        if (manager == null || elapsedDaysInput == null) return;
+        if (TryParseDouble(elapsedDaysInput.text, out var days))
+        {
+            manager.BakeTraceByDeltaDays(days, pauseAfterSetTime, clearTraceBeforeBake);
+            manager.PauseCurrent();
+        }
+    }
+
+    public void SetCurrentTimeByJulianDate()
+    {
+        if (manager == null || julianDateInput == null) return;
+        if (TryParseDouble(julianDateInput.text, out var jd))
+        {
+            manager.SetCurrentJulianDate(jd, pauseAfterSetTime);
+        }
+    }
+
+    public void BakeTraceToJulianDate()
+    {
+        if (manager == null || julianDateInput == null) return;
+        if (TryParseDouble(julianDateInput.text, out var jd))
+        {
+            manager.BakeTraceToJulianDate(jd, pauseAfterSetTime, clearTraceBeforeBake);
+        }
+    }
+
+    public void BakeTraceToDate()
+    {
+        if (manager == null || dateInput == null) return;
+        manager.BakeTraceToDateString(dateInput.text, pauseAfterSetTime, clearTraceBeforeBake);
+    }
+
+    public void PauseCurrentSystem()
+    {
+        if (manager == null) return;
+        manager.PauseCurrent();
+    }
+
+    public void ResumeCurrentSystem()
+    {
+        if (manager == null) return;
+        manager.ResumeCurrent();
+    }
+
+    public void TogglePauseCurrentSystem()
+    {
+        if (manager == null) return;
+        manager.TogglePauseCurrent();
+    }
+
+    private static bool TryParseDouble(string text, out double value)
+    {
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+            || double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value);
     }
 }
